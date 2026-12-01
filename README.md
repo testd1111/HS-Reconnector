@@ -1,8 +1,8 @@
 # HS-Reconnector
 
-[**Русский**](README.ru.md) · [**Download for Windows x64**](https://github.com/testd1111/HS-Reconnector/releases/latest) · [**SHOW PING**](PING.md)
+[**Русский**](README.ru.md) · [**Download for Windows x64 (No Install)**](https://github.com/testd1111/HS-Reconnector/releases/latest) · [**SHOW PING**](PING.md)
 
-A standalone Windows app for reconnecting to your current Hearthstone match with a hotkey or an in-game button.
+A portable Windows app — **no installation required, just download and run**. Reconnects you to your current Hearthstone match with a hotkey or an in-game button.
 
 > Hearthstone Deck Tracker is ending plugin support on November 30, 2026. I made HS-Reconnector a standalone app so reconnecting can keep working independently of HDT. [HearthSim announcement](https://help.hearthsim.net/en/articles/18470784-what-s-changing-about-plugins-in-hdt)
 >

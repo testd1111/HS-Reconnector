@@ -1,8 +1,8 @@
 # HS-Reconnector
 
-[**English**](README.md) · [**Скачать для Windows x64**](https://github.com/testd1111/HS-Reconnector/releases/latest) · [**SHOW PING**](PING.ru.md)
+[**English**](README.md) · [**Скачать для Windows x64 (без установки)**](https://github.com/testd1111/HS-Reconnector/releases/latest) · [**SHOW PING**](PING.ru.md)
 
-Отдельная программа для Windows, которая позволяет переподключиться к текущему матчу Hearthstone по горячей клавише или кнопкой поверх игры.
+Портативная программа для Windows — **не требует установки, просто скачайте и запустите**. Позволяет переподключиться к текущему матчу Hearthstone по горячей клавише или кнопкой поверх игры.
 
 > С 30 ноября 2026 года Hearthstone Deck Tracker прекращает поддержку плагинов. Я вынес переподключение в отдельную программу, чтобы оно продолжало работать независимо от HDT. [Объявление HearthSim](https://help.hearthsim.net/en/articles/18470784-what-s-changing-about-plugins-in-hdt)
 >
