@@ -44,6 +44,12 @@ namespace HS_Reconnector.UI
         private int generation;
         private Point? dragOrigin;
         private Point windowOrigin;
+        private int cachedBgOpacity = -1;
+        private Brush cachedBgBrush;
+        private double cachedDigitFontSize = -1;
+        private FontWeight cachedDigitWeight;
+        private double cachedDigitDpi = -1;
+        private double cachedWidestDigit;
 
         private NetworkOverlaySettings Settings => preview ?? AppSettings.Instance.NetworkOverlay;
         private bool IsSnapEnabled => previewSnapOverlays
@@ -341,7 +347,14 @@ namespace HS_Reconnector.UI
             text.Foreground = !ms.HasValue ? Brushes.LightGray : ms.Value >= 300 ? Brushes.LightCoral
                 : ms.Value >= 100 ? Brushes.Gold : Brushes.LightGreen;
             Opacity = settings.Opacity / 100.0;
-            plate.Background = new SolidColorBrush(Color.FromArgb((byte)(255 * settings.BackgroundOpacity / 100), 14, 16, 19));
+            if (cachedBgBrush == null || cachedBgOpacity != settings.BackgroundOpacity)
+            {
+                var bg = new SolidColorBrush(Color.FromArgb((byte)(255 * settings.BackgroundOpacity / 100), 14, 16, 19));
+                bg.Freeze();
+                cachedBgBrush = bg;
+                cachedBgOpacity = settings.BackgroundOpacity;
+            }
+            plate.Background = cachedBgBrush;
             if (dragOrigin == null)
             {
                 plate.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -367,11 +380,20 @@ namespace HS_Reconnector.UI
                 : "—";
             var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
             var pixelsPerDip = VisualTreeHelper.GetDpi(text).PixelsPerDip;
-            var widestDigit = 0.0;
-            for (var digit = 0; digit <= 9; digit++)
-                widestDigit = Math.Max(widestDigit, MeasurePingText(digit.ToString(CultureInfo.InvariantCulture), typeface, pixelsPerDip));
+            if (Math.Abs(cachedDigitFontSize - text.FontSize) > 0.01
+                || cachedDigitWeight != text.FontWeight
+                || Math.Abs(cachedDigitDpi - pixelsPerDip) > 0.001)
+            {
+                var widest = 0.0;
+                for (var digit = 0; digit <= 9; digit++)
+                    widest = Math.Max(widest, MeasurePingText(digit.ToString(CultureInfo.InvariantCulture), typeface, pixelsPerDip));
+                cachedWidestDigit = widest;
+                cachedDigitFontSize = text.FontSize;
+                cachedDigitWeight = text.FontWeight;
+                cachedDigitDpi = pixelsPerDip;
+            }
 
-            var padding = Math.Max(0, 3 * widestDigit - MeasurePingText(number, typeface, pixelsPerDip));
+            var padding = Math.Max(0, 3 * cachedWidestDigit - MeasurePingText(number, typeface, pixelsPerDip));
             if (padding > 0)
                 text.Inlines.Add(new InlineUIContainer(new Border { Width = padding, Height = 0 }));
             text.Inlines.Add(new Run(number));

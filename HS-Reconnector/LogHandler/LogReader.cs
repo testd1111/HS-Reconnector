@@ -265,6 +265,29 @@ namespace HS_Reconnector.LogHandler
                     return false;
 
                 var readStartOffset = offset;
+                var savedPendingLength = pendingLineLength;
+                var savedDiscard = discardUntilLineFeed;
+                var savedLineStart = currentLineStartOffset;
+                byte[] savedPendingPrefix = null;
+                if (savedPendingLength > 0)
+                {
+                    savedPendingPrefix = new byte[savedPendingLength];
+                    Buffer.BlockCopy(pendingLineBytes, 0, savedPendingPrefix, 0, savedPendingLength);
+                }
+                try
+                {
+                    ProcessBufferBytes(buffer, read, readStartOffset);
+                }
+                catch
+                {
+                    if (savedPendingPrefix != null)
+                        Buffer.BlockCopy(savedPendingPrefix, 0, pendingLineBytes, 0, savedPendingPrefix.Length);
+                    pendingLineLength = savedPendingLength;
+                    discardUntilLineFeed = savedDiscard;
+                    currentLineStartOffset = savedLineStart;
+                    throw;
+                }
+
                 UpdateFingerprintsAfterRead(buffer, read, readStartOffset);
                 if (hasCurrentId)
                 {
@@ -275,7 +298,6 @@ namespace HS_Reconnector.LogHandler
                 }
 
                 offset += read;
-                ProcessBufferBytes(buffer, read, readStartOffset);
                 return offset < fs.Length;
             }
         }
@@ -526,38 +548,43 @@ namespace HS_Reconnector.LogHandler
         private void ProcessPendingLine()
         {
             var length = pendingLineLength;
-            if (length > 0 && pendingLineBytes[length - 1] == (byte)'\r')
-                length--;
-
-            if (length > 0 && (ContainsAsciiMarker(pendingLineBytes, length, EndpointMarkerBytes)
-                || ContainsAsciiMarker(pendingLineBytes, length, DisconnectMarkerBytes)))
+            try
             {
-                var line = Encoding.UTF8.GetString(pendingLineBytes, 0, length);
-                bool tracked;
-                var handler = LineHandler;
-                if (handler != null)
-                {
-                    tracked = handler(line);
-                }
-                else
-                {
-                    tracked = fallbackLineClassifier.IsTrackedEventLine(line);
-                    OnNewLine?.Invoke(line);
-                }
+                if (length > 0 && pendingLineBytes[length - 1] == (byte)'\r')
+                    length--;
 
-                if (tracked)
+                if (length > 0 && (ContainsAsciiMarker(pendingLineBytes, length, EndpointMarkerBytes)
+                    || ContainsAsciiMarker(pendingLineBytes, length, DisconnectMarkerBytes)))
                 {
-                    lock (eventFingerprintLock)
+                    var line = Encoding.UTF8.GetString(pendingLineBytes, 0, length);
+                    bool tracked;
+                    var handler = LineHandler;
+                    if (handler != null)
                     {
-                        eventOffset = currentLineStartOffset;
-                        eventFingerprintLength = Math.Min(length, EventFingerprintSize);
-                        Buffer.BlockCopy(pendingLineBytes, 0, eventFingerprint, 0, eventFingerprintLength);
-                        liveEventRecorded = true;
+                        tracked = handler(line);
+                    }
+                    else
+                    {
+                        tracked = fallbackLineClassifier.IsTrackedEventLine(line);
+                        OnNewLine?.Invoke(line);
+                    }
+
+                    if (tracked)
+                    {
+                        lock (eventFingerprintLock)
+                        {
+                            eventOffset = currentLineStartOffset;
+                            eventFingerprintLength = Math.Min(length, EventFingerprintSize);
+                            Buffer.BlockCopy(pendingLineBytes, 0, eventFingerprint, 0, eventFingerprintLength);
+                            liveEventRecorded = true;
+                        }
                     }
                 }
             }
-
-            pendingLineLength = 0;
+            finally
+            {
+                pendingLineLength = 0;
+            }
         }
 
         private static bool ContainsAsciiMarker(byte[] text, int length, byte[] marker)

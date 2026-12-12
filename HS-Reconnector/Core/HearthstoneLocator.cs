@@ -256,13 +256,32 @@ namespace HS_Reconnector.Core
             yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Hearthstone");
             yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Hearthstone");
 
-            foreach (var drive in DriveInfo.GetDrives())
+            DriveInfo[] drives;
+            try
             {
-                if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
-                    continue;
+                drives = DriveInfo.GetDrives();
+            }
+            catch
+            {
+                yield break;
+            }
 
-                yield return Path.Combine(drive.Name, "Hearthstone");
-                yield return Path.Combine(drive.Name, "Games", "Hearthstone");
+            foreach (var drive in drives)
+            {
+                string driveName;
+                try
+                {
+                    if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                        continue;
+                    driveName = drive.Name;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                yield return Path.Combine(driveName, "Hearthstone");
+                yield return Path.Combine(driveName, "Games", "Hearthstone");
             }
         }
     }

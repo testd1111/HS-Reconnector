@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -17,19 +18,35 @@ namespace HS_Reconnector.UI
 {
     public partial class MainWindow : Window
     {
-        private static readonly Brush AdminBg = new SolidColorBrush(Color.FromRgb(0x16, 0x30, 0x24));
-        private static readonly Brush AdminBorder = new SolidColorBrush(Color.FromRgb(0x2E, 0xA0, 0x67));
-        private static readonly Brush AdminFg = new SolidColorBrush(Color.FromRgb(0x5B, 0xE0, 0x9C));
-        private static readonly Brush WarnBg = new SolidColorBrush(Color.FromRgb(0x34, 0x1B, 0x1E));
-        private static readonly Brush WarnBorder = new SolidColorBrush(Color.FromRgb(0xA6, 0x3A, 0x46));
-        private static readonly Brush WarnFg = new SolidColorBrush(Color.FromRgb(0xFF, 0x9A, 0xA2));
-        private static readonly Brush GreenText = new SolidColorBrush(Color.FromRgb(0x5B, 0xE0, 0x9C));
-        private static readonly Brush AmberText = new SolidColorBrush(Color.FromRgb(0xFF, 0xC2, 0x3A));
-        private static readonly Brush MutedTextBrush = new SolidColorBrush(Color.FromRgb(0x93, 0xA0, 0xB2));
+        private static readonly Brush AdminBg = FrozenBrush(Color.FromRgb(0x16, 0x30, 0x24));
+        private static readonly Brush AdminBorder = FrozenBrush(Color.FromRgb(0x2E, 0xA0, 0x67));
+        private static readonly Brush AdminFg = FrozenBrush(Color.FromRgb(0x5B, 0xE0, 0x9C));
+        private static readonly Brush WarnBg = FrozenBrush(Color.FromRgb(0x34, 0x1B, 0x1E));
+        private static readonly Brush WarnBorder = FrozenBrush(Color.FromRgb(0xA6, 0x3A, 0x46));
+        private static readonly Brush WarnFg = FrozenBrush(Color.FromRgb(0xFF, 0x9A, 0xA2));
+        private static readonly Brush GreenText = FrozenBrush(Color.FromRgb(0x5B, 0xE0, 0x9C));
+        private static readonly Brush AmberText = FrozenBrush(Color.FromRgb(0xFF, 0xC2, 0x3A));
+        private static readonly Brush AccentLinkBrush = FrozenBrush(Color.FromRgb(0x4C, 0xC2, 0xFF));
+        private static readonly Brush SubtleSeparatorBrush = FrozenBrush(Color.FromRgb(0x56, 0x65, 0x7A));
+        private static readonly Brush MutedTextBrush = FrozenBrush(Color.FromRgb(0x93, 0xA0, 0xB2));
+
+        private static Brush FrozenBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
+        private sealed class Win32WindowOwner : System.Windows.Forms.IWin32Window
+        {
+            public IntPtr Handle { get; }
+            public Win32WindowOwner(Window window) => Handle = new WindowInteropHelper(window).Handle;
+        }
 
         private readonly ReconnectController controller;
         private readonly OverlayWindow overlayWindow;
         private readonly NetworkOverlayWindow networkOverlay;
+        private readonly Version installedVersion;
         private Key draftHotkey;
         private HotkeyModifiers draftModifiers;
         private Key hotkeyBeforeEdit;
@@ -39,6 +56,8 @@ namespace HS_Reconnector.UI
         private bool hsPathInvalid;
         private bool loadingDraft;
         private bool allowExit;
+        private bool logInitialized;
+        private bool logDeferredForSelection;
         private int logRefreshPending;
 
         internal MainWindow(ReconnectController controller, OverlayWindow overlayWindow, NetworkOverlayWindow networkOverlay)
@@ -49,8 +68,7 @@ namespace HS_Reconnector.UI
             loadingDraft = true;
             InitializeComponent();
 
-            var version = Assembly.GetExecutingAssembly().GetName().Version;
-            VersionText.Text = "v" + version.ToString(version.Build == 0 ? 2 : 3);
+            installedVersion = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 2, 0, 0);
 
             LoadSettingsToForm();
             ApplyLocalization();
@@ -252,6 +270,10 @@ namespace HS_Reconnector.UI
         {
             Title = Localization.Get("AppTitle");
             HeaderTitle.Text = Localization.Get("AppTitle");
+            RenderVersionText();
+            DonateButtonText.Text = Localization.Get("BtnDonate");
+            DonateButton.ToolTip = Localization.Get("DonateTooltip");
+            RenderBehaviorGitHubLink();
             StatusCardTitle.Text = Localization.Get("StatusCardTitle");
             LabelGame.Text = Localization.Get("LabelGame") + ":";
             LabelEndpoint.Text = Localization.Get("LabelEndpoint") + ":";
@@ -457,9 +479,73 @@ namespace HS_Reconnector.UI
 
         private void LoadLogSnapshot()
         {
+            if (logInitialized && LogTextBox.SelectionLength > 0)
+            {
+                logDeferredForSelection = true;
+                return;
+            }
+
+            logDeferredForSelection = false;
+            var wasAtBottom = !logInitialized
+                || LogTextBox.ExtentHeight <= LogTextBox.ViewportHeight
+                || (LogTextBox.VerticalOffset + LogTextBox.ViewportHeight >= LogTextBox.ExtentHeight - 24.0);
+            var prevOffset = LogTextBox.VerticalOffset;
+
             IReadOnlyList<string> lines = AppLogger.GetSnapshot();
             LogTextBox.Text = lines.Count == 0 ? string.Empty : string.Join(Environment.NewLine, lines) + Environment.NewLine;
-            LogTextBox.ScrollToEnd();
+            logInitialized = true;
+
+            if (wasAtBottom)
+                LogTextBox.ScrollToEnd();
+            else
+                LogTextBox.ScrollToVerticalOffset(prevOffset);
+        }
+
+        private void LogTextBox_SelectionChanged(object sender, RoutedEventArgs e)
+        {
+            if (logDeferredForSelection && LogTextBox.SelectionLength == 0)
+                LoadLogSnapshot();
+        }
+
+        private void DonateButton_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new DonateWindow(this);
+            dialog.ShowDialog();
+        }
+
+        private void RenderVersionText()
+        {
+            if (VersionText == null || installedVersion == null)
+                return;
+
+            var versionLabel = "v" + installedVersion.ToString(installedVersion.Build == 0 ? 2 : 3);
+            VersionText.Inlines.Clear();
+            VersionText.Inlines.Add(new Run(versionLabel));
+            VersionText.Inlines.Add(new Run(" · ") { Foreground = SubtleSeparatorBrush });
+
+            var repoLink = new Hyperlink(new Run("GitHub"))
+            {
+                Foreground = AccentLinkBrush,
+                ToolTip = Localization.Get("GitHubLinkTooltip")
+            };
+            repoLink.Click += (s, args) => DonateWindow.OpenExternalUrl(DonateWindow.GitHubUrl);
+            VersionText.Inlines.Add(repoLink);
+        }
+
+        private void RenderBehaviorGitHubLink()
+        {
+            if (BehaviorGitHubText == null)
+                return;
+
+            BehaviorGitHubText.Inlines.Clear();
+            BehaviorGitHubText.Inlines.Add(new Run("GitHub: "));
+            var link = new Hyperlink(new Run(DonateWindow.GitHubRepo))
+            {
+                Foreground = AccentLinkBrush,
+                ToolTip = Localization.Get("GitHubLinkTooltip")
+            };
+            link.Click += (s, args) => DonateWindow.OpenExternalUrl(DonateWindow.GitHubUrl);
+            BehaviorGitHubText.Inlines.Add(link);
         }
 
         private void OnLogEntryAdded()
@@ -709,7 +795,7 @@ namespace HS_Reconnector.UI
                     && Directory.Exists(currentPath))
                     dialog.SelectedPath = currentPath;
 
-                if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                if (dialog.ShowDialog(new Win32WindowOwner(this)) == System.Windows.Forms.DialogResult.OK)
                 {
                     ClearHsPathError();
                     HsPathTextBox.Text = dialog.SelectedPath;
@@ -815,7 +901,7 @@ namespace HS_Reconnector.UI
                 return;
             }
 
-            if (IsModifierKey(key))
+            if (IsModifierKey(key) || key == Key.None || KeyInterop.VirtualKeyFromKey(key) == 0)
                 return;
 
             if (key == Key.F12)

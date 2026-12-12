@@ -102,7 +102,19 @@ namespace HS_Reconnector.Core
             ["OverlayTooltip"] = "Left-click: Reconnect\nRight-drag: Move button",
             ["OverlayTooltipLocked"] = "Left-click: Reconnect (position locked)",
             ["ElevationWarning"] = "Administrator privileges are required to reset Hearthstone TCP connections.",
-            ["FolderDialogDesc"] = "Select the Hearthstone installation folder (containing Logs)"
+            ["FolderDialogDesc"] = "Select the Hearthstone installation folder (containing Logs)",
+            ["GitHubLinkTooltip"] = "Open project page on GitHub",
+            ["BtnDonate"] = "Support",
+            ["DonateTooltip"] = "Support development (Boosty / USDT TON)",
+            ["DonateTitle"] = "Support development",
+            ["DonateHeader"] = "Support HS-Reconnector",
+            ["DonateIntro"] = "If you find this project useful, you can support its continued development.",
+            ["DonateOpenBoosty"] = "Open Boosty",
+            ["DonateTonSubtitle"] = "USDT on the TON network",
+            ["DonateCopy"] = "Copy",
+            ["DonateCopied"] = "Copied!",
+            ["DonateThanks"] = "Thank you for your support!",
+            ["BtnClose"] = "Close"
         };
 
         private static readonly Dictionary<string, string> Ru = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -199,7 +211,19 @@ namespace HS_Reconnector.Core
             ["OverlayTooltip"] = "ЛКМ: Переподключиться\nПКМ + перетаскивание: Переместить",
             ["OverlayTooltipLocked"] = "ЛКМ: Переподключиться (позиция закреплена)",
             ["ElevationWarning"] = "Для сброса TCP-соединения Hearthstone требуются права администратора.",
-            ["FolderDialogDesc"] = "Выберите папку установки Hearthstone (где находится папка Logs)"
+            ["FolderDialogDesc"] = "Выберите папку установки Hearthstone (где находится папка Logs)",
+            ["GitHubLinkTooltip"] = "Открыть страницу проекта на GitHub",
+            ["BtnDonate"] = "Поддержать",
+            ["DonateTooltip"] = "Поддержать разработку (Boosty / USDT TON)",
+            ["DonateTitle"] = "Поддержать разработку",
+            ["DonateHeader"] = "Поддержать HS-Reconnector",
+            ["DonateIntro"] = "Если проект оказался полезен, вы можете поддержать его дальнейшее развитие.",
+            ["DonateOpenBoosty"] = "Открыть Boosty",
+            ["DonateTonSubtitle"] = "USDT в сети TON",
+            ["DonateCopy"] = "Копировать",
+            ["DonateCopied"] = "Скопировано!",
+            ["DonateThanks"] = "Спасибо за поддержку!",
+            ["BtnClose"] = "Закрыть"
         };
 
         public static bool IsRussian

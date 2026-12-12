@@ -836,6 +836,84 @@ class TestHarness
             }
         });
 
+        Test("LogReader rolls back partial line state on handler exception and AppSettings.Save supports relative filename", () =>
+        {
+            var path = Path.GetTempFileName();
+            var tempDir = Path.Combine(Path.GetTempPath(), "hs-rel-" + Guid.NewGuid().ToString("N"));
+            var origDir = Environment.CurrentDirectory;
+            try
+            {
+                File.WriteAllText(path, "Network.GotoGameServe() address=203.0.113.", new UTF8Encoding(false));
+                using (var reader = new LogReader(path))
+                {
+                    var lines = new List<string>();
+                    var failSecond = true;
+                    reader.LineHandler = line =>
+                    {
+                        if (failSecond && line.Contains("203.0.113.88"))
+                        {
+                            failSecond = false;
+                            throw new InvalidOperationException("transient handler error");
+                        }
+                        lines.Add(line);
+                        return true;
+                    };
+                    var readMethod = typeof(LogReader).GetMethod("ReadAvailableLines", BindingFlags.NonPublic | BindingFlags.Instance);
+                    readMethod.Invoke(reader, null);
+
+                    File.AppendAllText(path, "11:1119\nNetwork.GotoGameServe() address=203.0.113.88:3724\n", new UTF8Encoding(false));
+                    var threw = false;
+                    try { readMethod.Invoke(reader, null); }
+                    catch (TargetInvocationException) { threw = true; }
+                    Check(threw, "expected exception on second line");
+
+                    lines.Clear();
+                    readMethod.Invoke(reader, null);
+                    Check(lines.Count == 2
+                        && lines[0] == "Network.GotoGameServe() address=203.0.113.11:1119"
+                        && lines[1] == "Network.GotoGameServe() address=203.0.113.88:3724",
+                        "partial line state was corrupted after handler exception");
+                }
+
+                Directory.CreateDirectory(tempDir);
+                Environment.CurrentDirectory = tempDir;
+                AppSettings.Save("relative_settings.xml");
+                Check(File.Exists(Path.Combine(tempDir, "relative_settings.xml")), "relative settings filename failed to save");
+            }
+            finally
+            {
+                Environment.CurrentDirectory = origDir;
+                if (File.Exists(path)) File.Delete(path);
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+            }
+        });
+
+        Test("HotkeyManager rejects unmapped keys and Localization EN/RU dictionaries match keys and placeholders", () =>
+        {
+            using (var manager = new HotkeyManager())
+            {
+                Check(!manager.Register(Key.DeadCharProcessed, HotkeyModifiers.Control), "unmapped dead key should be rejected");
+            }
+
+            var locType = typeof(Localization);
+            var en = (Dictionary<string, string>)locType.GetField("En", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            var ru = (Dictionary<string, string>)locType.GetField("Ru", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            Check(en.Count > 0 && en.Count == ru.Count, "EN/RU key count mismatch: " + en.Count + " vs " + ru.Count);
+
+            var placeholderRx = new System.Text.RegularExpressions.Regex(@"\{\d+\}");
+            foreach (var kv in en)
+            {
+                Check(ru.TryGetValue(kv.Key, out var ruVal), "missing RU localization key: " + kv.Key);
+                var enPlaceholders = new HashSet<string>();
+                foreach (System.Text.RegularExpressions.Match m in placeholderRx.Matches(kv.Value))
+                    enPlaceholders.Add(m.Value);
+                var ruPlaceholders = new HashSet<string>();
+                foreach (System.Text.RegularExpressions.Match m in placeholderRx.Matches(ruVal))
+                    ruPlaceholders.Add(m.Value);
+                Check(enPlaceholders.SetEquals(ruPlaceholders), "placeholder mismatch for key: " + kv.Key);
+            }
+        });
+
         Console.WriteLine("Failures: " + failures);
         return failures == 0 ? 0 : 1;
     }

@@ -18,8 +18,13 @@ namespace HS_Reconnector.Core
     {
         private const string HsProcessName = "Hearthstone";
         private bool tcpInspectionErrorReported;
+        private int status = (int)ConnectionStatus.Connected;
 
-        public ConnectionStatus Status { get; set; } = ConnectionStatus.Connected;
+        public ConnectionStatus Status
+        {
+            get => (ConnectionStatus)System.Threading.Volatile.Read(ref status);
+            set => System.Threading.Volatile.Write(ref status, (int)value);
+        }
 
         public void ResumeConnect()
         {
@@ -193,12 +198,13 @@ namespace HS_Reconnector.Core
             }
 
             var matchCount = 0;
+            var expectedAddrUint = BitConverter.ToUInt32(expectedAddress.GetAddressBytes(), 0);
             foreach (var candidate in tcprows)
             {
                 if (pidToName.ContainsKey(candidate.ProcessId)
                     && candidate.State == Iphlpapi.MIB_TCP_STATE.MIB_TCP_STATE_ESTAB
                     && candidate.RemotePort == port
-                    && candidate.RemoteAddress.Equals(expectedAddress))
+                    && candidate.remoteAddr == expectedAddrUint)
                 {
                     if (matchCount == 0)
                         firstMatch = candidate;

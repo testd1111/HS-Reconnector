@@ -110,7 +110,9 @@ namespace HS_Reconnector.Core
                 try
                 {
                     Instance.Normalize();
-                    Directory.CreateDirectory(Path.GetDirectoryName(settingsPath));
+                    var settingsDir = Path.GetDirectoryName(settingsPath);
+                    if (!string.IsNullOrEmpty(settingsDir))
+                        Directory.CreateDirectory(settingsDir);
                     var serializer = new XmlSerializer(typeof(AppSettings));
                     var tempPath = settingsPath + ".tmp";
                     var backupPath = recoveryBackupSuffix == null ? settingsPath + ".bak"

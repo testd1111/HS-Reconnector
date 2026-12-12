@@ -77,9 +77,9 @@ namespace HS_Reconnector.Native
 
             public uint ProcessId => owningPid;
             public IPAddress LocalAddress => new IPAddress(localAddr);
-            public ushort LocalPort => BitConverter.ToUInt16(new byte[2] { localPort[1], localPort[0] }, 0);
+            public ushort LocalPort => (ushort)((localPort[0] << 8) | localPort[1]);
             public IPAddress RemoteAddress => new IPAddress(remoteAddr);
-            public ushort RemotePort => BitConverter.ToUInt16(new byte[2] { remotePort[1], remotePort[0] }, 0);
+            public ushort RemotePort => (ushort)((remotePort[0] << 8) | remotePort[1]);
             public MIB_TCP_STATE State => (MIB_TCP_STATE)state;
         }
 

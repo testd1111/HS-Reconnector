@@ -366,10 +366,12 @@ namespace HS_Reconnector.UI
             if (Appearance.LockOverlayPosition)
                 return;
 
+            if (!RootBorder.CaptureMouse())
+                return;
+
             isDragging = true;
             dragStartScreen = PointToScreen(e.GetPosition(this));
             dragStartWindow = new Point(Left, Top);
-            RootBorder.CaptureMouse();
             e.Handled = true;
         }
 
